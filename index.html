@@ -3859,6 +3859,9 @@ function t2Cols(o, u) {
   return [{ a: dateOff(y, 0, 1), b: dateOff(y, 11, 31), label: `${y}년`, tip: `${y}년`, on: true }];
 }
 // 칸마다 모델 · 묶음 수량. cols[0].a ~ 기준일 범위만(올해 밖 · 기준일 뒤는 안 셈). 합계 = 보이는 칸의 합
+// 모델 인치: 이름 끝 숫자(QET 55 → 55), 없으면 품번 LH55… 의 숫자. 못 찾으면 맨 뒤
+const modelInch = (k) => { const m = String(k.name || "").match(/(\d{2,3})(?!.*\d)/) || String(k.id || "").match(/^LH(\d{2,3})/i); return m ? Number(m[1]) : 9999; };
+const byInch = (a, b) => modelInch(a.k) - modelInch(b.k) || String(a.name).localeCompare(String(b.name), "ko");
 function t2Data(o, cols) {
   return tmAt(o, () => {
     const hi = Math.min(cols[cols.length - 1].b, o), lo = cols[0].a;
@@ -3875,7 +3878,8 @@ function t2Data(o, cols) {
       if (part === "signage") {
         const cats = new Map();
         for (const r of main) { const c = r.k.cat || "기타"; if (!cats.has(c)) cats.set(c, []); cats.get(c).push(r); }
-        blocks = [...cats].map(([c, rs]) => ({ kind: "cat", ...sum(rs, c, "qty", `${part}:cat:${c}`) })).sort(byT);
+        // 2026-12-01 사용자: 모델군 안의 모델은 인치(숫자) 오름차순 — 모델군 순서는 대수 많은 순 그대로
+        blocks = [...cats].map(([c, rs]) => ({ kind: "cat", ...sum(rs.slice().sort(byInch), c, "qty", `${part}:cat:${c}`) })).sort(byT);
       } else if (main.length) blocks.push({ kind: "flat", ...sum(main, "", "qty", "") });
       if (acc.length) blocks.push({ kind: "acc", ...sum(acc, "부속", "acc", `${part}:acc`) });
       if (svc.length) blocks.push({ kind: "svc", ...sum(svc, "렌탈 · 설치 · 서비스", "cnt", `${part}:svc`) });
