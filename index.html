@@ -3000,6 +3000,17 @@ function anchorY(a, y) {
   const els = $$(ANCHOR_SEL), el = els.length === a.n ? els[a.k] : null;
   return el ? Math.max(0, window.scrollY + el.getBoundingClientRect().top - a.off) : y;
 }
+// 2026-12-03 사용자 '누르면 위로 창이 올라가': 다시 그리면 #page 안 스크롤 칸(표 등)이 맨 위로 돌아감 → 그리기 전 위치를 칸 자리(자식 순번)로 적어 두었다가 되돌림
+function keepInnerScroll() {
+  const root = $("#page"); if (!root) return () => {};
+  const saved = [];
+  for (const el of [root, ...root.querySelectorAll("*")]) {
+    if (!el.scrollTop && !el.scrollLeft) continue;
+    const path = []; for (let n = el; n !== root; n = n.parentElement) path.unshift(Array.prototype.indexOf.call(n.parentElement.children, n));
+    saved.push({ path, t: el.scrollTop, l: el.scrollLeft });
+  }
+  return () => { for (const { path, t, l } of saved) { let n = $("#page"); for (const i of path) n = n && n.children[i]; if (n) { n.scrollTop = t; n.scrollLeft = l; } } };
+}
 function keepWinY(y) {
   const tok = ++winTok, fix = () => { if (tok === winTok && Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); };
   fix(); requestAnimationFrame(fix); setTimeout(fix, 60); // 한 프레임 뒤와 잠깐 뒤에도 (프레임이 늦게 오는 브라우저 대비)
@@ -3620,7 +3631,9 @@ function tmAct(t) {
   else if (a === "t3grp") { if (S.t3Open.has(arg)) S.t3Open.delete(arg); else S.t3Open.add(arg); } // 2026-11-30: 모델군 펼치기 · 다시 누르면 접기
   else if (a === "t3mkt") { if (S.t3Mkt === arg || !T3_MKTS.includes(arg)) return; S.t3Mkt = arg; }
   else return;
+  const back0 = /^(t2it|t3it|t3grp|t2acc)$/.test(a) ? keepInnerScroll() : null; // 2026-12-03: 펼치기 · 접기는 표 칸 안 스크롤 위치 그대로
   render();
+  if (back0) back0();
   if (a.startsWith("t2") || a.startsWith("t3")) { // 2 · 3번 탭: 같은 단추로(사라지거나 막히면 넘기기 → 파트 단추로)
     const same = a === "t2latest" || a === "t3latest" ? null : [...document.querySelectorAll(`[data-tm="${a}"]`)].find((b) => (arg == null || b.dataset.arg === arg) && !b.disabled);
     const t2b = same || $(`[data-tm="${a.slice(0, 2)}step"]:not([disabled])`) || $(`[data-tm="part"][aria-pressed="true"]`);
