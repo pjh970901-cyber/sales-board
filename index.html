@@ -43,7 +43,7 @@
     <div id="filtersSentinel" aria-hidden="true"></div>
     <div class="filters" id="filters"></div>
     <main id="page" tabindex="-1"></main>
-    <footer class="ft">유니씨앤씨 신사업팀 · 평일 16:00~17:50 자동 수집</footer>
+    <footer class="ft">유니씨앤씨 신사업팀 · 평일 14:00~17:50 자동 수집</footer>
   </div>
 
   <nav class="tabbar" id="tabBar" aria-label="화면 이동"></nav>
@@ -516,7 +516,7 @@ function renderNav() {
   // 확인할 것(이상 감지)은 설정 서랍 안으로(2026-11-20) → 열린 개수는 설정 단추에 배지(0이면 없음)
   const sb = $("#settingsBtn");
   if (sb) { sb.querySelector(".badge")?.remove(); sb.setAttribute("aria-label", cnt ? `설정 · 확인할 것 ${cnt}건` : "설정"); if (cnt) sb.insertAdjacentHTML("beforeend", `<span class="badge num" aria-hidden="true">${cnt}</span>`); }
-  $("#sideSync").innerHTML = `<span>마지막 수집</span><strong>${esc(D.collectedAt)}</strong><span style="color:var(--ink-3)">평일 16:00~17:50 자동 수집</span>`;
+  $("#sideSync").innerHTML = `<span>마지막 수집</span><strong>${esc(D.collectedAt)}</strong><span style="color:var(--ink-3)">평일 14:00~17:50 자동 수집</span>`;
   $("#dataAsOf").textContent = `${md(ASOF)}(${DOW[dowOf(ASOF)]})`;
   $("#collectedAt").textContent = D.collectedAt;
   const pg = PAGES.find((p) => p.id === S.page); if (pg && $("#pageEyebrow")) $("#pageEyebrow").textContent = pg.eyebrow || "판매 현황";
@@ -2469,7 +2469,7 @@ function svData() {
   return { rows, cats, list, cnt, total, asOf: STOCK.asOf.slice(5).replace("-", "/") };
 }
 const SV_KEYS = ["out", "low", "watch", "ok", "over", "none"];
-const SV_EMPTY = "아직 올라온 재고가 없습니다. 자동 수집(평일 16:00~17:50)이 돌면 이카운트 재고가 함께 올라옵니다.";
+const SV_EMPTY = "아직 올라온 재고가 없습니다. 자동 수집(평일 14:00~17:50)이 돌면 이카운트 재고가 함께 올라옵니다.";
 function svTools(V) {
   const chip = (attr, v, cur, label) => `<button type="button" class="sv-chip" data-sv="${attr}" data-arg="${esc(v)}" aria-pressed="${cur === v}">${esc(label)}</button>`;
   return `<div class="sv-tools"><span class="gx-flbl">모델군</span>${V.cats.map((c) => chip("cat", c, S.svCat, c)).join("")}<span class="sv-sp"></span><span class="gx-flbl">정렬</span>${chip("sort", "days", S.svSort, "급한 순")}${chip("sort", "sold", S.svSort, "많이 팔린 순")}</div>`;
@@ -2782,7 +2782,7 @@ function drawSetAlerts() {
 function renderData(target = $("#page")) {
   // 2026-11-24 사용자 '이제 엑셀로 안 올리니 관련 없는 것 지워줘': 맨 위 복원 안내 · '엑셀 올리기는 예비' · 마지막 올리기 · 올리기 기록 · 기준정보 엑셀 칸 뺌
   target.innerHTML = `<div class="cards">
-    <section class="card"><div class="card-head"><h2 class="card-title">수집 상태</h2></div><p class="card-sub">평일 16:00~17:50 자동 수집(이 PC)</p>
+    <section class="card"><div class="card-head"><h2 class="card-title">수집 상태</h2></div><p class="card-sub">평일 14:00~17:50 자동 수집(이 PC)</p>
       <div class="status-list"><div class="status-row"><i class="ph ph-clock ic-mute" aria-hidden="true"></i><div><div class="t">마지막 수집 시각</div><div class="s">${esc(window.META.collectedAt?.replace("T", " ") || "아직 없음")}</div></div></div></div></section>
     ${window.SalesUpload?.dataCards() ?? ''}
   </div>`;
