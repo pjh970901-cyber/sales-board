@@ -723,7 +723,7 @@ const GL = { open: false, y: null, month: 1, mk: null, md: null, ot: null, pt: n
 const GL_TEAMS = ["t1", "t2"];
 /* 2026-12-08 시안(사용자 '팀을 골라서 아래에 그 팀 목표를 쓰게'): 주소 ?gl=A · B, 없으면 지금 모양
    A = 팀 단추(영업1팀 · 영업2팀 · 신사업팀) + 위에 회사 전체 한 줄 · B = 팀 카드 3장(그 달 · 연 목표가 보임) + 회사 전체 카드. 아래는 고른 팀 칸만 */
-const GL_ORDER = ["t1", "t2", "new"];
+const GL_ORDER = ["new", "t1", "t2"];
 const glG = (p) => GL.pt[p] || GL.tm[p]; // 파트 · 팀 칸 공용 // ot = 옛 이부장님 파트 달별 목표(읽기만) · pt = 파트별 { m, q, y }
 const glNum = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null);
 function glStart() {
@@ -3670,7 +3670,7 @@ function t1TeamSeg() {
     ? `<button type="button" class="t1-pbtn" data-tm="tpmenu" aria-pressed="true" aria-haspopup="menu" aria-expanded="${!!T1.pmenu}">신사업팀${S.part !== "all" ? `<span class="t1-pcur"> · ${esc(TM_PART_NAMES[S.part])}</span>` : ""}<i class="ph ph-caret-down" aria-hidden="true"></i></button>`
     : tb("new", "all", "신사업팀");
   const menu = team === "new" && T1.pmenu ? `<div class="t1-pmenu" role="menu" aria-labelledby="tmPartL"><span id="tmPartL" class="t1-pml">신사업팀 보기</span>${["all", ...TM_PARTS].map((p) => `<button type="button" role="menuitemradio" data-tm="part" data-arg="${p}" aria-checked="${S.part === p}"><i class="ph ph-check" aria-hidden="true"></i>${p === "all" ? "신사업팀 전체" : TM_PART_NAMES[p]}</button>`).join("")}</div>` : "";
-  return `<span class="gx-flbl" id="tmTeamL">팀</span><div class="seg t1-pwrap" role="group" aria-labelledby="tmTeamL">${tb("t1", "t1", "영업1팀")}${tb("t2", "t2", "영업2팀")}${nb}${menu}</div>`;
+  return `<span class="gx-flbl" id="tmTeamL">팀</span><div class="seg t1-pwrap" role="group" aria-labelledby="tmTeamL">${nb}${tb("t1", "t1", "영업1팀")}${tb("t2", "t2", "영업2팀")}${menu}</div>`;
 }
 function t1Filters() {
   const f = $("#filters"); f.style.display = ""; f.classList.remove("open");
@@ -3936,7 +3936,7 @@ function renderT1() {
    비교(임시): 일 = 전주 같은 요일 · 월 = 전월 같은 날짜까지 · 분기 = 전 분기 같은 날짜까지 · 연 = 전년(1 · 2팀 없음 → 회사 전체 '—').
    목표: 신사업팀 = 파트 목표 합(tmGoal 'all'), 1 · 2팀 = 설정 targets[연도].teams[t1|t2] = { m, q, y }(만원), 회사 = 세 팀 합.
    2026-12-07 사용자 'A(표)로' — B 카드는 지움(백업 _원본/회사전체시안전_261207/index_A적용전_시안AB.html) */
-const CO_TEAMS = ["t1", "t2", "new"]; // 순서 = 표 줄 · 막대 쌓기 · 범례(2026-12-08 사용자 '1 · 2팀 · 신사업팀')
+const CO_TEAMS = ["new", "t1", "t2"]; // 순서 = 표 줄 · 막대 쌓기 · 범례(2026-12-08 사용자 '신사업팀이 먼저' — 그 전 1 · 2팀 · 신사업팀)
 const CO_NAMES = { all: "유니씨앤씨 전체", new: "신사업팀", t1: "영업1팀", t2: "영업2팀" };
 const CO_UNITS = ["d", "m", "q", "y"];
 const CO_UNIT_NAME = { d: "일", m: "월", q: "분기", y: "연" };
