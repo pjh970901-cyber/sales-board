@@ -82,11 +82,17 @@
       return fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" } }).then(function (r) {
         if (r.status === 401) { unauthorized = true; location.replace("./"); return null; }
         if (url === "/api/pack" && r.status === 404) { var error = new Error("아직 올라온 판매 자료가 없습니다. 아래 '엑셀 올리기'로 올려 주세요."); error.empty = true; throw error; }
-        if (!r.ok) throw new Error(r.status === 404 ? "아직 올라온 판매 자료가 없습니다. 아래 '엑셀 올리기'로 올려 주세요." : "서버 응답 오류 (" + r.status + ")");
+        if (!r.ok) { var er = new Error(r.status === 404 ? "아직 올라온 판매 자료가 없습니다. 아래 '엑셀 올리기'로 올려 주세요." : "서버 응답 오류 (" + r.status + ")"); er.status = r.status; throw er; }
         return r.json();
       }).catch(function (e) { if (fallback !== undefined) return fallback; throw e; });
     }
-    Promise.all([get("/api/pack"), get("/api/settings", { version: null, values: {} }), get("/api/meta", {}), get("/api/stock", null), get("/api/winner", null), get("/api/team", null), get("/api/company", null), get("/api/stamp", null)]).then(function (results) {
+    // 2026-12-08: 1 · 2팀 · 신사업팀 파트 자료는 한 번 실패하면 1초 뒤 두 번까지 다시 받음(그래도 안 되면 null → 화면 안내)
+    function getRetry(url) {
+      var n = 0;
+      function once() { return get(url).catch(function (e) { if (unauthorized || (e && e.status >= 400 && e.status < 500) || ++n > 2) return null; /* 없음(4xx)은 다시 받지 않음 */ return new Promise(function (r) { setTimeout(r, 1000); }).then(once); }); }
+      return once();
+    }
+    Promise.all([get("/api/pack"), get("/api/settings", { version: null, values: {} }), get("/api/meta", {}), get("/api/stock", null), get("/api/winner", null), getRetry("/api/team"), getRetry("/api/company"), get("/api/stamp", null)]).then(function (results) {
       if (unauthorized || !results[0]) return;
       window.MOCK = results[0]; window.SETTINGS = results[1]; window.META = results[2]; window.STOCK = results[3]; window.WINNER = results[4]; window.TEAM = results[5]; window.COMPANY = results[6]; window.STAMP = results[7]; /* 가벼운 새 자료 확인용 도장(2026-12-08), 없으면 null */ /* 회사 전체(2026-12-07): 영업1 · 2팀 날짜별 합계, 실패하면 null */ // 새 대시보드 자료 층(2026-11-20): 실패하면 null
       var el = document.createElement("script");
@@ -4842,7 +4848,7 @@ document.addEventListener("click", (e) => {
     go(t.dataset.go);
     // 2026-12-08 사용자 '탭 누를 때마다 로딩': 탭은 받아 둔 자료로 바로 바꾸고, 새 수집이 있을 때만 다시 받음(checkFresh).
     // 도장 함수(get_stamp)가 없을 때만 예전처럼 1분 지나면 다시 받음
-    if (nav && !GL.dirty) { if (window.STAMP) checkFresh(); else if (performance.now() > 60_000) reloadView(); }
+    if (nav && !GL.dirty) { if (window.STAMP && window.COMPANY && window.TEAM) checkFresh(); else if (window.STAMP || performance.now() > 60_000) reloadView(); } // 1 · 2팀 · 파트 자료를 못 받은 채면 탭을 누를 때 다시 받음
     return;
   }
   if (t.dataset.mode) { S.mode = t.dataset.mode; if (S.mode === "month") S.base = "done"; S.pairA = S.pairB = null; return render(); }
