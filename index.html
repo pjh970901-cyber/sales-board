@@ -3649,7 +3649,7 @@ function t1TeamSeg() {
   const nb = team === "new"
     ? `<button type="button" class="t1-pbtn" data-tm="tpmenu" aria-pressed="true" aria-haspopup="menu" aria-expanded="${!!T1.pmenu}">신사업팀${S.part !== "all" ? `<span class="t1-pcur"> · ${esc(TM_PART_NAMES[S.part])}</span>` : ""}<i class="ph ph-caret-down" aria-hidden="true"></i></button>`
     : tb("new", "all", "신사업팀");
-  const menu = team === "new" && T1.pmenu ? `<div class="t1-pmenu" role="menu" aria-labelledby="tmPartL"><span id="tmPartL" class="t1-pml">신사업팀 파트</span>${["all", ...TM_PARTS].map((p) => `<button type="button" role="menuitemradio" data-tm="part" data-arg="${p}" aria-checked="${S.part === p}"><i class="ph ph-check" aria-hidden="true"></i>${p === "all" ? "신사업팀 전체" : TM_PART_NAMES[p]}</button>`).join("")}</div>` : "";
+  const menu = team === "new" && T1.pmenu ? `<div class="t1-pmenu" role="menu" aria-labelledby="tmPartL"><span id="tmPartL" class="t1-pml">신사업팀 보기</span>${["all", ...TM_PARTS].map((p) => `<button type="button" role="menuitemradio" data-tm="part" data-arg="${p}" aria-checked="${S.part === p}"><i class="ph ph-check" aria-hidden="true"></i>${p === "all" ? "신사업팀 전체" : TM_PART_NAMES[p]}</button>`).join("")}</div>` : "";
   return `<span class="gx-flbl" id="tmTeamL">팀</span><div class="seg t1-pwrap" role="group" aria-labelledby="tmTeamL">${tb("t1", "t1", "영업1팀")}${tb("t2", "t2", "영업2팀")}${nb}${menu}</div>`;
 }
 function t1Filters() {
@@ -4025,7 +4025,7 @@ function coTableA(C) {
   const row = (r) => {
     const top = r.t === "all", nw = r.t === "new", pt = r.isPart, name = pt ? TM_PART_NAMES[r.t] : CO_NAMES[r.t];
     const nameHtml = top ? `<span class="co-nm top">${esc(name)}</span>`
-      : nw ? `<button type="button" class="co-nm co-open" data-co="open" aria-expanded="${S.coOpen}">${coDot("new")}${esc(name)}<span class="t1-more" aria-hidden="true">${S.coOpen ? "접기 ▴" : "파트 ▾"}</span></button>`
+      : nw ? `<button type="button" class="co-nm co-open" data-co="open" aria-expanded="${S.coOpen}">${coDot("new")}${esc(name)}<span class="t1-more" aria-hidden="true">${S.coOpen ? "접기 ▴" : "펼치기 ▾"}</span></button>`
       : pt ? `<button type="button" class="co-nm co-pt" data-co="part" data-arg="${r.t}">${esc(name)}<span class="t1-more" aria-hidden="true">매출 현황 →</span></button>`
       : `<button type="button" class="co-nm co-pt" data-co="team" data-arg="${r.t}">${coDot(r.t)}${esc(name)}<span class="t1-more" aria-hidden="true">매출 현황 →</span></button>`; // 1 · 2팀 → 매출 현황(그 팀, 2026-12-08)
     const stale = r.stale != null ? `<small class="t1-warn">자료 ${esc(md(r.stale))}까지</small>` : "";
