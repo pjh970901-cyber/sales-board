@@ -4672,30 +4672,38 @@ function ttSel(T, X) { // 고른 마켓: 없거나 이 팀에 없는 이름이�
   return [...X.mk].sort((a, b) => b.rev - a.rev)[0]?.name ?? T.markets[0];
 }
 /* 고른 마켓의 팔린 모델: 분류 › 모델 — 이번 대수 · 비교 대수 · 증감 · 매출 · 평균 단가 · 반품 · 마켓 안 비중. 비교 기간에만 팔린 모델도 0으로 */
+// 2026-12-09 사용자 '신사업팀이랑 똑같이': 신사업팀 t3TopCard 와 같은 틀 — 분류 줄(접힌 채, 줄 어디를 눌러도 펼치기 · 접기) › 모델,
+// 올해 어느 마켓에서든 팔린 모델은 이번에 0이어도 0으로, # · 이번 대수 · 비교 · 증감 · 매출 · 평균 단가 · 반품 · 마켓 안 비중. 상세 창은 없음(1 · 2팀 자료엔 거래처 · 품목 칸이 없음)
 function ttModelCard(T, X, mname) {
-  const P = X.P, mi = T.markets.indexOf(mname), cur = ttBy(T, P.cur.a, P.cur.b, "key", mi), prev = P.prev ? ttBy(T, P.prev.a, P.prev.b, "key", mi) : new Map();
-  const ids = new Set([...cur.keys(), ...prev.keys()]), mrev = [...cur.values()].reduce((s, z) => s + z.rev, 0);
-  const items = [...ids].map((ki) => { const c = cur.get(ki) || ttZero(), p = prev.get(ki) || ttZero(); return { ki, k: T.keys[ki], c, p }; })
-    .filter((x) => !x.k.gift && (x.c.rev || x.c.qty || x.p.qty || x.c.ret));
-  const by = (a, b) => b.c.qty - a.c.qty || b.c.rev - a.c.rev || b.p.qty - a.p.qty || String(a.k.name).localeCompare(String(b.k.name), "ko");
-  const cats = new Map(); for (const x of items) { const c = x.k.cat; if (!cats.has(c)) cats.set(c, []); cats.get(c).push(x); }
-  const blocks = [...cats].map(([c, xs]) => ({ c, xs: xs.sort(by), q: xs.reduce((s, x) => s + x.c.qty, 0), pq: xs.reduce((s, x) => s + x.p.qty, 0), rev: xs.reduce((s, x) => s + x.c.rev, 0) })).sort((a, b) => (a.c === "미등록") - (b.c === "미등록") || b.q - a.q || b.rev - a.rev);
-  const n = (v) => (v ? t3dN(v) : `<span class="t2-zz">·</span>`);
-  const dlt = (a, b) => { const d = a - b; return d ? `<span class="${d > 0 ? "up" : "down"}">${d > 0 ? "+" : "−"}${nf.format(Math.abs(Math.round(d)))}</span>` : `<span class="t2-zz">·</span>`; };
-  const unit = (x) => (x.c.qty > 0 && x.c.rev > 0 ? ovWon(x.c.rev / x.c.qty) : `<span class="t2-zz">·</span>`);
-  const line = (x) => `<tr class="t2-leaf"><th scope="row" title="${esc(x.k.skus.join(", "))}">${esc(x.k.name)}</th><td class="r"><b>${n(x.c.qty)}</b></td><td class="r">${P.prev ? n(x.p.qty) : "—"}</td><td class="r">${P.prev ? dlt(x.c.qty, x.p.qty) : "—"}</td><td class="r">${x.c.rev ? esc(ovWon(x.c.rev)) : `<span class="t2-zz">·</span>`}</td><td class="r">${unit(x)}</td><td class="r">${x.c.ret ? `${nf.format(Math.round(x.c.ret))}대` : `<span class="t2-zz">·</span>`}</td><td class="r">${mrev > 0 && x.c.rev ? t3Pct(x.c.rev / mrev) : `<span class="t2-zz">·</span>`}</td></tr>`;
-  const body = blocks.length ? blocks.map((b) => `<tr class="t2-cat"><th scope="row">${esc(b.c)}<small>${b.xs.length}종</small></th><td class="r"><b>${n(b.q)}</b></td><td class="r">${P.prev ? n(b.pq) : "—"}</td><td class="r">${P.prev ? dlt(b.q, b.pq) : "—"}</td><td class="r">${b.rev ? esc(ovWon(b.rev)) : "·"}</td><td class="r"></td><td class="r"></td><td class="r">${mrev > 0 && b.rev ? t3Pct(b.rev / mrev) : "·"}</td></tr>${b.xs.map(line).join("")}`).join("") : `<tr class="t2-none"><td colspan="8">이 기간 이 마켓에 팔린 모델이 없습니다</td></tr>`;
-  const q = blocks.reduce((s, b) => s + b.q, 0);
-  return `<section class="card t3-card t3-top tt-mcard" aria-labelledby="ttMT">
-    <div class="t2-h"><h3 id="ttMT"><i class="t3-sw mk${ttCi(mname)}" aria-hidden="true"></i>${esc(mname)} 팔린 모델<small>${esc(t3PeriodName(P))} · ${items.length}종 · ${esc(nf.format(Math.round(q)))}대${P.prev ? ` · 비교 ${esc(P.prev.name)}` : ""}</small></h3></div>
-    <div class="t2-tw t3-tw" tabindex="0" role="region" aria-labelledby="ttMT"><table class="t2-tbl tt-mtbl">
-      <thead><tr><th scope="col">분류 · 모델</th><th scope="col" class="r">이번 대수</th><th scope="col" class="r">비교 대수</th><th scope="col" class="r">증감</th><th scope="col" class="r">매출</th><th scope="col" class="r">평균 단가</th><th scope="col" class="r">반품</th><th scope="col" class="r">마켓 안 비중</th></tr></thead>
-      <tbody>${body}</tbody></table></div>
-  </section>`;
+  const P = X.P, o = t3Day(), mi = T.markets.indexOf(mname), cur = ttBy(T, P.cur.a, P.cur.b, "key", mi), prev = P.prev ? ttBy(T, P.prev.a, P.prev.b, "key", mi) : null;
+  const yA = dateOff(offDate(o).getUTCFullYear(), 0, 1), yKeys = new Set([...ttBy(T, yA, o, "key")].filter(([, z]) => z.qty || z.rev).map(([ki]) => ki));
+  const ok = (ki) => T.keys[ki] && !T.keys[ki].gift;
+  const sold = [...cur].filter(([ki, z]) => ok(ki) && (z.rev || z.qty || z.ret));
+  const tRev = sold.reduce((s, [, z]) => s + z.rev, 0), tQ = sold.reduce((s, [, z]) => s + z.qty, 0);
+  const ids = new Set([...sold.map(([ki]) => ki), ...[...yKeys].filter(ok)]);
+  const items = [...ids].map((ki) => ({ ki, k: T.keys[ki], c: cur.get(ki) || ttZero(), p: prev ? prev.get(ki) || ttZero() : null }));
+  const by = (a, b) => b.c.qty - a.c.qty || b.c.rev - a.c.rev || (b.p?.qty || 0) - (a.p?.qty || 0) || String(a.k.name).localeCompare(String(b.k.name), "ko");
+  const cats = new Map(); for (const x of items) { const c = x.k.cat || "기타"; if (!cats.has(c)) cats.set(c, []); cats.get(c).push(x); }
+  const groups = [...cats].map(([c, xs]) => ({ id: `tt:${S.part}:${c}`, c, xs: xs.sort(by), q: xs.reduce((s, x) => s + x.c.qty, 0), r: xs.reduce((s, x) => s + x.c.rev, 0), pq: prev ? xs.reduce((s, x) => s + x.p.qty, 0) : null, ret: xs.reduce((s, x) => s + x.c.ret, 0) }))
+    .sort((a, b) => (a.c === "미등록") - (b.c === "미등록") || b.q - a.q || b.r - a.r || (b.pq || 0) - (a.pq || 0) || a.c.localeCompare(b.c, "ko"));
+  const dlt = (c, p) => (p == null ? `<span class="t2-zz">—</span>` : c === p ? `<span class="t2-zz">0</span>` : `<span class="${c > p ? "up" : "down"}">${c > p ? "▲" : "▼"}${nf.format(Math.abs(Math.round(c - p)))}</span>`);
+  const cells = (c, p, r, ret, price) => `<td class="r t3-q"><b>${c ? `${t3dN(c)}대` : "0"}</b></td><td class="r">${p == null ? "—" : p ? `${t3dN(p)}대` : "0"}</td><td class="r">${dlt(c, p)}</td><td class="r t3-amt">${r ? esc(ovWon(r)) : "·"}</td><td class="r">${price}</td><td class="r">${ret ? `<span class="down">${t3dN(ret)}대</span>` : `<span class="t2-zz">·</span>`}</td><td class="r t3-sh">${r && tRev > 0 ? t3Pct(r / tRev) : "—"}</td>`;
+  const rows = [];
+  for (const g of groups) {
+    const open = S.t3Open.has(g.id), n = g.xs.filter((x) => x.c.qty || x.c.rev).length;
+    rows.push(`<tr class="t3d-g${open ? " on" : ""}${g.q || g.r ? "" : " t3d-gone"}"><td class="r t3-rk"></td><th scope="row"><button type="button" class="t3d-gb" data-tm="t3grp" data-arg="${esc(g.id)}" aria-expanded="${open}"><span aria-hidden="true">${open ? "▾" : "▸"}</span> ${esc(g.c)}<small>${n ? `${n}/` : ""}${g.xs.length}종</small></button></th>${cells(g.q, g.pq, g.r, g.ret, g.q > 0 && g.r ? esc(ovWon(g.r / g.q)) : "·")}</tr>`);
+    if (open) for (const x of g.xs) { const zero = !(x.c.qty || x.c.rev); rows.push(`<tr class="t3d-r t3d-leaf${zero ? " t3d-gone" : ""}"><td class="r t3-rk"></td><th scope="row" title="${esc((x.k.skus || []).join(", "))}">${esc(x.k.name)}</th>${cells(x.c.qty, x.p ? x.p.qty : null, x.c.rev, x.c.ret, !zero && x.c.qty > 0 && x.c.rev ? esc(ovWon(x.c.rev / x.c.qty)) : "·")}</tr>`); }
+  }
+  const cmpName = P.prev ? P.prev.name || "비교 기간" : null;
+  const body = !rows.length ? `<p class="t3-none">${esc(mname)}에서 이 기간 판매가 없습니다.</p>`
+    : `<table class="t3-ttbl t3d-b"><thead><tr><th scope="col" class="r">#</th><th scope="col">모델</th><th scope="col" class="r">이번 대수</th><th scope="col" class="r">${esc(cmpName || "비교")}</th><th scope="col" class="r">증감</th><th scope="col" class="r">매출</th><th scope="col" class="r">평균 단가</th><th scope="col" class="r">반품</th><th scope="col" class="r">마켓 안 비중</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+  return `<section class="card t3-card t3-top" aria-labelledby="t3TopT">
+      <div class="t2-h"><h3 id="t3TopT"><i class="t3-sw mk${ttCi(mname)}" aria-hidden="true"></i>${esc(mname)} 팔린 모델 ${nf.format(sold.length)}개<small>${esc(t3PeriodName(P))} · 분류를 누르면 펼침 · 대수 합 ${nf.format(Math.round(tQ))}대</small></h3></div>
+      <div class="t3-tw" tabindex="0" role="region" aria-labelledby="t3TopT">${body}</div></section>`;
 }
 // 마켓별 A = 표(신사업팀 마켓별과 같은 틀 + 목표 · 진척 칸)
 function ttMktsA(T, o, X) {
-  const C = ttCols(T, o), u = C.u, yr = u === "y", cols = yr ? [] : C.cols, n = cols.length, P = X.P, sel = ttSel(T, X), hasG = X.mk.some((m) => m.goal);
+  const C = ttCols(T, o), u = C.u, yr = u === "y", cols = yr ? [] : C.cols, n = cols.length, P = X.P, sel = ttSel(T, X), hasG = X.mk.some((m) => m.goal), B = t3Band(X);
   let max = 0; if (!yr) for (const per of C.per) for (const z of per.values()) if (z.rev > max) max = z.rev;
   const cell = (v) => { if (!v) return `<td class="r t2-z">·</td>`; const lv = t2Lv(v, max); return `<td class="r${lv ? ` h${lv}` : ""}${v < 0 ? " neg" : ""}">${t3Man(v)}</td>`; };
   const pick = (m) => `<td class="r t3-cur${m.rev < 0 ? " neg" : ""}">${m.rev ? esc(ovWon(m.rev)) : `<span class="t2-zz">·</span>`}</td><td class="r t3-q">${m.qty ? `${esc(nf.format(Math.round(m.qty)))}대` : `<span class="t2-zz">·</span>`}</td><td class="r t3-sh"><b>${t3Pct(m.share)}</b></td><td class="r t3-gc">${t3G(m.g)}</td>${hasG ? `<td class="r tt-gl">${m.goal ? esc(ovWon(m.goal)) : `<span class="t2-zz" title="목표 없음">·</span>`}</td><td class="r tt-prc">${ttPr(m, X.exp)}</td>` : ""}`;
@@ -4705,11 +4713,12 @@ function ttMktsA(T, o, X) {
     const v = i == null ? ttAdd(C.all).rev : C.all.get(i)?.rev || 0;
     return `${cs}<td class="r t3-sum">${v ? esc(ovWon(v)) : `<span class="t2-zz">·</span>`}</td>`;
   };
-  const rows = X.mk.map((m) => { const on = sel === m.name; return `<tr class="t3-row${on ? " on" : ""}"><th scope="row"><button type="button" class="t3-mb" data-tm="ttmkt" data-arg="${esc(m.name)}" aria-pressed="${on}"><i class="t3-sw mk${m.ci}" aria-hidden="true"></i>${esc(m.name)}</button></th>${pick(m)}${tail(m.i)}</tr>`; }).join("");
+  const rows = X.mk.map((m) => { const on = sel === m.name; return `<tr class="t3-row${on ? " on" : ""}" data-mkt="${esc(m.name)}"><th scope="row"><button type="button" class="t3-mb" data-tm="ttmkt" data-arg="${esc(m.name)}" aria-pressed="${on}"><i class="t3-sw mk${m.ci}" aria-hidden="true"></i>${esc(m.name)}</button></th>${pick(m)}${tail(m.i)}</tr>`; }).join("");
   const tot = `<tr class="t3-total"><th scope="row">합계${X.tot.partGoal ? `<small>진척 = 목표 있는 마켓만</small>` : ""}</th>${pick(X.tot)}${tail(null)}</tr>`;
   const sumHead = tmRng() ? "기간 합계" : u === "w" ? "최근 8주 합계" : u === "d" ? `${offDate(o).getUTCMonth() + 1}월 합계` : `${offDate(o).getUTCFullYear()}년 합계`;
   return `<section class="card t3-card t3-tcard" aria-labelledby="t3TblT">
-      <div class="t2-h"><h3 id="t3TblT">${esc(TM_PART_NAMES[S.part])} 마켓별 매출 · 목표<small>${esc(t3PeriodName(P))} · ${esc(t3CmpName(P))}${ttExpNote(X)}</small></h3></div>
+      <div class="t2-h"><h3 id="t3TblT">${esc(TM_PART_NAMES[S.part])} 마켓별 매출 · 비중${hasG ? " · 목표" : ""}<small>${esc(t3PeriodName(P))} · ${esc(t3CmpName(P))}${ttExpNote(X)}</small></h3>${B.leg}</div>
+      ${B.bar}
       ${t3Warn(P)}
       <div class="t3-tw" tabindex="0" role="region" aria-labelledby="t3TblT"><table class="t3-tbl${u === "d" ? " t3-dd" : ""}">
         <thead><tr><th scope="col" rowspan="2">마켓 <small>누르면 팔린 모델</small></th><th scope="colgroup" colspan="${hasG ? 6 : 4}" class="t3-gh">${esc(P.u === "d" ? ovDayName(P.cur.a) : P.cur.label)}${P.live ? " · 진행 중" : ""}</th>${yr ? "" : `<th scope="colgroup" colspan="${n}" class="t3-gh t3-gp">${tmRng() ? "기간별" : `${T3_UNIT_NAME[u]}별`} 매출 <small>만원</small>${t2Legend()}</th><th scope="col" rowspan="2" class="r t3-sum">${esc(sumHead)}</th>`}</tr>
@@ -4723,7 +4732,10 @@ function ttRenderMkts(team) {
   if (T.st !== "ok") { $("#page").innerHTML = ttMsg(T, team); return; }
   const o = t3Day(), X = ttCalc(T, o);
   $("#page").innerHTML = `<div class="t3 t3-a tt">${ttMktsA(T, o, X)}${ttModelCard(T, X, ttSel(T, X))}</div>`;
-  const tw = $(".t3-tcard .t3-tw"); if (tw) tw.scrollLeft = 0;
+  const tw = $(".t3-tcard .t3-tw"), fw = tw?.querySelector("thead th")?.offsetWidth || 0; // 신사업팀 마켓별과 같게(첫 칸 고정 폭)
+  const curTh = tw?.querySelector("thead th.t3-curh"), curW = curTh && getComputedStyle(curTh).position === "sticky" ? curTh.offsetWidth : 0;
+  if (tw && curW) tw.style.setProperty("--t3fw", `${fw}px`);
+  if (tw) tw.scrollLeft = 0;
 }
 // 판매 현황: 분류 › 모델 × 기간 대수(신사업팀 판매 현황과 같은 색칠 표). 사은품 전용 품목은 뺌
 function ttRenderUnits(team) {
@@ -5031,7 +5043,7 @@ document.addEventListener("click", (e) => {
   const t3g = e.target.closest(".t3d-b tr.t3d-g"); if (t3g) { const b = t3g.querySelector('[data-tm="t3grp"]'); if (b) return tmAct(b); } // 모델군 줄 어디를 눌러도 펼치기 · 접기
   const t2i = e.target.closest(".t2-tbl tr.t2-leaf"); if (t2i) { const b = t2i.querySelector('[data-tm="t2it"]'); if (b) return tmAct(b); } // 2026-12-02: 묶음 줄 어디를 눌러도 품목 펼치기
   const t3p = e.target.closest(".t3d-b tr.t3d-r[data-ki]"); if (t3p) { const b = !e.target.closest("[data-t3pop]") && t3p.querySelector('[data-tm="t3it"]'); if (b) return tmAct(b); return openT3Pop(Number(t3p.dataset.ki)); } // 묶음 줄 = 품목 펼치기(이름 단추는 상세 창), 모델 줄 = 상세 창 // 2026-11-27: 모델 줄 어디를 눌러도 상세 창(키보드는 이름 단추)
-  const t3r = e.target.closest(".t3-tbl tr.t3-row"); if (t3r) { const b = t3r.querySelector('[data-tm="t3mkt"]'); if (b) return tmAct(b); } // 3번 A 표: 줄 어디를 눌러도 그 마켓(키보드는 첫 칸 단추)
+  const t3r = e.target.closest(".t3-tbl tr.t3-row"); if (t3r) { const b = t3r.querySelector('[data-tm="t3mkt"], [data-tm="ttmkt"]'); if (b) return tmAct(b); } // 3번 A 표: 줄 어디를 눌러도 그 마켓(키보드는 첫 칸 단추)
   const ob = e.target.closest("[data-ob]"); if (ob && ob.tagName !== "SELECT") return obAct(ob, e);
   const ma = e.target.closest("[data-ma]"); if (ma) return maAct(ma);
   const ov = e.target.closest("[data-ov]"); if (ov) return ovAct(ov); // 기간 비교: 기간 단위 · 일자 넘기기 · 마켓 · 모델군 · 타일 // 한눈에: 기간 · 모델군 펼치기 · 판매 없는 모델 보기
