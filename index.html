@@ -4598,6 +4598,9 @@ function ttBuild(j) {
     keys[k].skus.push(s); if (!gifts.has(s)) keys[k].gift = false;
     return k;
   });
+  // 2026-12-09 사용자: 2팀 모델표가 다른 품목에 같은 이름을 붙인 경우(JBLEASYSINGMICS · JBLESMICMINI · JBLESMICMINIDUO → 'JBLEASYSING') 이카운트 품목코드로 보임
+  const nCnt = new Map(); for (const k of keys) nCnt.set(k.name, (nCnt.get(k.name) || 0) + 1);
+  for (const k of keys) if (nCnt.get(k.name) > 1) k.name = k.id;
   const base = ttO(j.from), rows = (j.r || []).map((r) => [base + r[0], amk[r[1]], skey[r[2]], r[3], r[4], r[1], r[6], r[7]]).sort((x, y) => x[0] - y[0]); // [o, 마켓, 모델, 매출, 수량, 거래처, 반품 수량, 반품 금액]
   const lo = rows.length ? rows[0][0] : base, hi = rows.length ? rows[rows.length - 1][0] : base;
   const start = new Int32Array(hi - lo + 2);
